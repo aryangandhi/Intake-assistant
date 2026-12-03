@@ -160,6 +160,23 @@ test("The whole-list I don't know choice is available, moves to the next step, a
   await expect(mcc.getByRole("button", { name: /^Current medications:/ })).toHaveCount(0);
 });
 
+test("A misspelt row hidden behind the whole-list I don't know choice does not trap the patient", async ({ page, context }) => {
+  const mcc = await openMedicationsStep(page, context);
+  await mcc.locator("#in-med_list").fill("meform");
+  await mcc.locator("#in-med_list-0-dose").click();
+  await expect(mcc.getByTestId("name-warning")).toBeVisible();
+
+  // The whole-list choice hides the rows (and their spelling question), so nothing may send the patient back to them.
+  await mcc.getByLabel("I take medications but I don't know their names").click();
+  await expect(mcc.getByRole("heading", { name: "Medical history" })).toBeVisible();
+  await mcc.getByRole("button", { name: "Next →" }).click();
+  await expect(mcc.getByText(/^Step 6 of/)).toBeVisible();
+  await mcc.getByRole("button", { name: "Review and send" }).click();
+  await expect(mcc.getByRole("button", { name: "Send to my care team" })).toBeVisible();
+  await mcc.getByRole("button", { name: "Save and finish later" }).click();
+  await expect(mcc).toHaveURL(/saved=1/);
+});
+
 test("I don't know for the medication name skips the spelling question and does not pause the form", async ({ page, context }) => {
   const mcc = await openMedicationsStep(page, context);
   const row = medRow(mcc);

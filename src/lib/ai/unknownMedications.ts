@@ -1,10 +1,18 @@
 import type { RawItem } from "@/lib/answers";
+import { getQuestion } from "@/config/intakeQuestions";
 import { UNKNOWN_MARKERS, UNKNOWN_TEXT, stripMarkers } from "@/lib/medicationCheck";
 import type { ModelSummary } from "./schema";
 
 type UnknownOutcome = { row: string; text: string; note: string };
 
 const CHECK = "Please confirm at the visit against their medication list.";
+
+/** "a", "a and b", "a, b and c". */
+const joinList = (parts: string[]) => (parts.length < 3 ? parts.join(" and ") : `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}`);
+
+/** A formatted row starts with the name only when one was typed; otherwise it starts with "dose: …", a dose number, "unit: …", a unit or "how often: …". */
+const UNITS = getQuestion("med_list")?.repeatFields?.find((f) => f.id === "unit")?.options || [];
+const isUnnamedStart = (first: string) => /^(dose:|unit:|how often:|\d)/i.test(first) || UNITS.includes(first);
 
 /** Medication rows, or the whole list, answered "I don't know". */
 export function unknownMedicationOutcomes(items: RawItem[]): UnknownOutcome[] {
@@ -36,9 +44,9 @@ export function unknownMedicationOutcomes(items: RawItem[]): UnknownOutcome[] {
     if (!parts.length) continue;
 
     const row = stripMarkers(raw);
-    const typedName = row.split(", ")[0];
-    const who = !typedName || typedName === UNKNOWN_TEXT ? "a medication" : typedName;
-    const what = parts.join(" and ");
+    const typedName = row.split(", ")[0].trim();
+    const who = !typedName || typedName === UNKNOWN_TEXT || isUnnamedStart(typedName) ? "a medication" : typedName;
+    const what = joinList(parts);
     out.push({
       row,
       text: `Patient takes ${who} but does not know ${what}. ${CHECK}`,

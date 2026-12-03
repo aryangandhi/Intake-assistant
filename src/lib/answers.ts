@@ -99,9 +99,13 @@ function formatMedicationRow(it: Record<string, string>): string {
   else if (isUnknownField(it, "name")) bits.push(UNKNOWN_TEXT);
   const dose = (it.dose || "").trim();
   const unit = (it.unit || "").trim();
-  if (isUnknownField(it, "dose")) bits.push(`dose: ${UNKNOWN_TEXT}`);
-  else if (dose) bits.push([dose, isUnknownField(it, "unit") ? `unit: ${UNKNOWN_TEXT}` : unit].filter(Boolean).join(" "));
-  else if (isUnknownField(it, "unit")) bits.push(`unit: ${UNKNOWN_TEXT}`);
+  const unitUnknown = isUnknownField(it, "unit");
+  if (isUnknownField(it, "dose")) {
+    bits.push(`dose: ${UNKNOWN_TEXT}`);
+    if (unitUnknown) bits.push(`unit: ${UNKNOWN_TEXT}`);
+    else if (unit) bits.push(`unit: ${unit}`);
+  } else if (dose) bits.push([dose, unitUnknown ? `unit: ${UNKNOWN_TEXT}` : unit].filter(Boolean).join(" "));
+  else if (unitUnknown) bits.push(`unit: ${UNKNOWN_TEXT}`);
   else if (unit) bits.push(unit);
   const frequency = (it.frequency || "").trim();
   if (isUnknownField(it, "frequency")) bits.push(`how often: ${UNKNOWN_TEXT}`);

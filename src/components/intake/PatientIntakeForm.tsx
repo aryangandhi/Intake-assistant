@@ -97,7 +97,7 @@ export function PatientIntakeForm({
   /** True (and shows the spelling question) when a medication name looks misspelt and is not yet answered. */
   const blockOnUnconfirmedMeds = () => {
     const med = answers.med_list as RepeatValue | undefined;
-    if (!med || med.none) return false;
+    if (!med || med.none || med.unknown) return false;
     if (!(med.items || []).some((it) => isNameUnanswered(it))) return false;
     setCheckAllMeds(true);
     const medStep = sections.findIndex((s) => s.questions.some((q) => q.id === "med_list"));

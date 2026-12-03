@@ -51,7 +51,8 @@ export function missingDoseParts(it: Row): { dose: boolean; unit: boolean } {
   const doseUnknown = isUnknownField(it, "dose");
   const unitUnknown = isUnknownField(it, "unit");
   // Rows saved before the split have the unit typed inside the dose ("500 mg"): that is not a missing unit.
-  return { dose: !doseUnknown && !dose, unit: !unitUnknown && !unit && !(dose && /[a-zµ]/i.test(dose)) };
+  // An unknown dose also means no unit to ask for: the patient cannot give a unit for a dose they do not know.
+  return { dose: !doseUnknown && !dose, unit: !doseUnknown && !unitUnknown && !unit && !(dose && /[a-zµ]/i.test(dose)) };
 }
 
 /** True when the row has a medication name but no dose number or no unit. */
