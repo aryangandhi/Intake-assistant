@@ -63,6 +63,31 @@ describe("checkSentence", () => {
   });
 });
 
+describe("inline citation markers", () => {
+  it("splits each marker out of the text so the chip can sit where the data is", () => {
+    const r = checkSentence({ text: "Ms. Doe is a 59-year-old[[pt_age]] woman[[ay_sex]].", citations: ["pt_age", "ay_sex"] }, answers);
+    expect(r.text).toBe("Ms. Doe is a 59-year-old woman.");
+    expect(r.inline).toEqual([{ text: "Ms. Doe is a 59-year-old" }, { cite: "pt_age" }, { text: " woman" }, { cite: "ay_sex" }, { text: "." }]);
+    expect(r.citations).toEqual(["pt_age", "ay_sex"]);
+    expect(r.unsupported).toBe(false);
+  });
+  it("counts a citation that is only written inline", () => {
+    const r = checkSentence({ text: "Takes metformin[[med_list]].", citations: [] }, answers);
+    expect(r.citations).toEqual(["med_list"]);
+    expect(r.unsupported).toBe(false);
+  });
+  it("drops an inline citation to an empty or unknown field", () => {
+    const r = checkSentence({ text: "Works as a teacher[[ls_work]].", citations: [] }, answers);
+    expect(r.citations).toEqual([]);
+    expect(r.unsupported).toBe(true);
+  });
+  it("leaves a statement with no markers as a single text run", () => {
+    const r = checkSentence({ text: "Metformin 500 mg twice a day", citations: ["med_list"] }, answers);
+    expect(r.text).toBe("Metformin 500 mg twice a day");
+    expect(r.inline).toEqual([{ text: "Metformin 500 mg twice a day" }]);
+  });
+});
+
 describe("validateSummary", () => {
   it("reports totals and keeps unsupported statements (not removed)", () => {
     const refs = [...answers].map(([field_id, answer]) => ({ field_id, answer }));

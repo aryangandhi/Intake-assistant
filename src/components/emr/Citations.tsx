@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import type { InlinePart } from "@/lib/ai/schema";
 
 export type CiteInfo = { n: number; question: string; answer: string };
 
@@ -35,16 +36,20 @@ export function CitationChip({ fieldId, info }: { fieldId: string; info?: CiteIn
   );
 }
 
-export function Statement({ text, citations, unsupported, cites }: { text: string; citations: string[]; unsupported: boolean; cites: Record<string, CiteInfo> }) {
+/** Renders a statement with each chip right after the data it supports; citations the model listed but never placed inline follow at the end, so none are lost. */
+export function Statement({ text, citations, inline, unsupported, cites }: { text: string; citations: string[]; inline?: InlinePart[]; unsupported: boolean; cites: Record<string, CiteInfo> }) {
+  const parts: InlinePart[] = inline?.length ? inline : [{ text }];
+  const placed = new Set(parts.flatMap((p) => ("cite" in p ? [p.cite] : [])));
+  const trailing = citations.filter((c) => !placed.has(c));
   return (
     <span
       className={unsupported ? "group/u relative rounded bg-amber-200 px-0.5 outline outline-1 outline-amber-500" : ""}
       title={unsupported ? "Not linked to a patient answer. Please verify." : undefined}
       data-unsupported={unsupported ? "true" : undefined}
     >
-      {text}
+      {parts.map((p, i) => ("cite" in p ? <CitationChip key={`c${i}`} fieldId={p.cite} info={cites[p.cite]} /> : <span key={`t${i}`}>{p.text}</span>))}
       {unsupported && <span className="sr-only"> (Not linked to a patient answer. Please verify.)</span>}
-      {citations.map((c) => (
+      {trailing.map((c) => (
         <CitationChip key={c} fieldId={c} info={cites[c]} />
       ))}
     </span>
