@@ -127,3 +127,36 @@ describe("validateSummary", () => {
     expect(tpl.flagged[0].field_id).toBe("ls_tobacco");
   });
 });
+
+describe("inline citation markers: review fixes", () => {
+  it("does not show a chip for a citation the validator rejected", () => {
+    const r = checkSentence({ text: "A 59-year-old[[pt_age]] teacher[[ls_work]].", citations: ["pt_age", "ls_work"] }, answers);
+    expect(r.citations).toEqual(["pt_age"]);
+    expect(r.inline).toEqual([{ text: "A 59-year-old" }, { cite: "pt_age" }, { text: " teacher." }]);
+  });
+  it("shows no chip at all when every inline citation is rejected", () => {
+    const r = checkSentence({ text: "Works as a teacher[[ls_work]].", citations: [] }, answers);
+    expect(r.inline).toEqual([{ text: "Works as a teacher." }]);
+  });
+  it("accepts spaces inside the brackets", () => {
+    const r = checkSentence({ text: "Aged 59[[ pt_age ]].", citations: [] }, answers);
+    expect(r.citations).toEqual(["pt_age"]);
+    expect(r.inline).toEqual([{ text: "Aged 59" }, { cite: "pt_age" }, { text: "." }]);
+  });
+  it("removes malformed markers from the text, the chips and the copied text", () => {
+    const r = checkSentence({ text: "Aged 59[[pt_age]] [[pt-age]] [[Pt Age]].", citations: [] }, answers);
+    expect(r.text).toBe("Aged 59.");
+    expect(r.inline).toEqual([{ text: "Aged 59" }, { cite: "pt_age" }, { text: "." }]);
+  });
+  it("drops the space a marker leaves before punctuation", () => {
+    const r = checkSentence({ text: "Aged 59[[pt_age]] .", citations: [] }, answers);
+    expect(r.inline).toEqual([{ text: "Aged 59" }, { cite: "pt_age" }, { text: "." }]);
+  });
+});
+
+describe("inline citation markers: repeats", () => {
+  it("shows the same chip once when it is repeated back to back", () => {
+    const r = checkSentence({ text: "Aged 59[[pt_age]] [[pt_age]][[pt_age]].", citations: [] }, answers);
+    expect(r.inline).toEqual([{ text: "Aged 59" }, { cite: "pt_age" }, { text: "." }]);
+  });
+});

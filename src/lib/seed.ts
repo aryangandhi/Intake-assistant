@@ -60,7 +60,7 @@ const MARGARET_ANSWERS: Answers = {
 function margaretSummary(age: number): ModelSummary {
   return {
     paragraph: [
-      { text: `Ms. Wilson is a ${age}[[pt_age]]-year-old woman[[ay_sex]] referred to Radiation Oncology[[pt_provider_group]] after a right breast lumpectomy for breast cancer in October 2026[[mc_reason]].`, citations: ["pt_age", "ay_sex", "pt_provider_group", "mc_reason"] },
+      { text: `Ms. Wilson is a ${age}-year-old[[pt_age]] woman[[ay_sex]] referred to Radiation Oncology[[pt_provider_group]] after a right breast lumpectomy for breast cancer in October 2026[[mc_reason]].`, citations: ["pt_age", "ay_sex", "pt_provider_group", "mc_reason"] },
       { text: "She reports pain in the right breast and armpit at the surgical site[[mc_pain_location]], rated 3 out of 10[[mc_pain_score]], along with fatigue and poor appetite over the past month[[mc_symptoms]].", citations: ["mc_pain_location", "mc_pain_score", "mc_symptoms"] },
       { text: "Her history includes high blood pressure for about 10 years, high cholesterol and osteoarthritis of both knees[[mh_list]][[mh_details]], and she had left cataract surgery in 2019[[sx_list]].", citations: ["mh_list", "mh_details", "sx_list"] },
       { text: "Current medications are amlodipine 5 mg once a day, atorvastatin 20 mg at bedtime and acetaminophen 500 mg as needed for pain.", citations: ["med_list"] },
