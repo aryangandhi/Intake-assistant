@@ -107,6 +107,13 @@ Where the brief was unclear, I chose the simplest option that keeps the demo wor
 - **Change:** the recording is now re-transcribed every 1.5 seconds instead of every 3, and the recorder hands over audio every 0.5 seconds, so the first update goes out after about 1.5 seconds. A new request is still skipped while one is out. Text still arrives in phrases, not word by word. True word-by-word text in Brave would need a streaming speech service with its own API key.
 - **Silence:** when the transcription model answers with nothing at all (no speech), the server now returns empty text instead of an error, so the patient sees "We didn't hear anything" instead of "Could not turn the recording into text".
 
+## v4: "I don't know" option for medications (2026-12-03)
+- Patients often do not know a medication's exact dose, unit or how often they take it. Each part of a medication row (name, dose, unit, how often) now has a small **I don't know** button; the whole list has a second choice, **"I take medications but I don't know their names"**, beside "I don't take any medications".
+- An unknown part is stored as `unknown_<field> = "1"` on the row (and `unknown: true` on the repeat value for the whole list), not as an empty string. It counts as an answer, so the review step, autosave, Next, "Save and finish later" and "Send to my care team" do not pause for it. The missing dose/unit notice and the spelling question skip unknown parts. **Change** (or clicking the marked box) clears the marker.
+- The raw data reads, for example, "Metformin, dose: I don't know, how often: twice a day (patient does not know the dose)". `stripMarkers` removes the unknown markers wherever the existing "(patient …)" markers are removed.
+- The unknown outcome is added by code after the AI responds and in the template fallback (`src/lib/ai/unknownMedications.ts`): a Current medications bullet ("Patient takes Metformin but does not know the dose or unit. Please confirm at the visit against their medication list.") and a Flagged / missing item. "Copy to clinic note" copies the bullet. The AI is told never to guess a missing medication part and never to describe an unknown as taking no medications.
+- The nurse and co-op PowerForm uses the same controls. Built in `QuestionInput.tsx` and `medicationCheck.ts`; frontend system tests are in `e2e/i-dont-know.spec.ts` (screenshot `docs/screenshots/medication-i-dont-know.png`).
+
 ## Unusual dose check removed (2026-11-22)
 
 - **Why:** doses come in too many forms (tablets, mL, IU, patches, sliding scales, tapers, "as directed") to have a reasonable model of what an unusual dose is, so the "Are you sure about your dose of …?" question was not reliable. We removed it until we have a better approach.

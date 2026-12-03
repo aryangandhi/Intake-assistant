@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Question } from "@/config/intakeQuestions";
 import type { AnswerValue, RepeatValue } from "@/lib/answers";
-import { NAME_CONFIRM_KEY, NAME_ORIGINAL_KEY, NAME_WRONG_KEY, checkMedicationName, isDoseIncomplete, missingDoseNotice, isNameConfirmed, isNameMarkedWrong, nameConfirmationQuestion } from "@/lib/medicationCheck";
+import { NAME_CONFIRM_KEY, NAME_ORIGINAL_KEY, NAME_WRONG_KEY, checkMedicationName, isDoseIncomplete, missingDoseNotice, isNameConfirmed, isNameMarkedWrong, nameConfirmationQuestion, isUnknownField, unknownKey, UNKNOWN_TEXT } from "@/lib/medicationCheck";
 
 type SR = {
   lang: string;
@@ -354,30 +354,56 @@ export function QuestionInput({
       const items = r.items && r.items.length ? r.items : [{}];
       const fields = q.repeatFields || [];
       const set = (next: RepeatValue) => onChange(next);
+      /** "I don't know" for one part: clear what was typed there and mark the part unknown. */
+      const markUnknown = (idx: number, fieldId: string) => {
+        set({ none: false, items: items.map((x, j) => (j === idx ? { ...x, [fieldId]: "", [unknownKey(fieldId)]: "1" } : x)) });
+        if (fieldId === "name") setCheckedNames((c) => ({ ...c, [idx]: false }));
+      };
+      /** Change: remove the unknown marker so the box can be filled in normally. */
+      const clearUnknown = (idx: number, fieldId: string) =>
+        set({ none: false, items: items.map((x, j) => (j === idx ? { ...x, [unknownKey(fieldId)]: "" } : x)) });
       return (
         <div className="space-y-3">
           {q.noneLabel && (
             <label className={`flex cursor-pointer items-center gap-2 ${dense ? "text-sm" : "text-lg"}`}>
-              <input type="checkbox" className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"} checked={Boolean(r.none)} onChange={(e) => set({ none: e.target.checked, items: r.items || [] })} />
+              <input type="checkbox" className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"} checked={Boolean(r.none)} onChange={(e) => set({ none: e.target.checked, unknown: false, items: r.items || [] })} />
               {q.noneLabel}
             </label>
           )}
-          {!r.none && (
+          {q.unknownLabel && (
+            <label className={`flex cursor-pointer items-center gap-2 ${dense ? "text-sm" : "text-lg"}`}>
+              <input
+                type="checkbox"
+                className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"}
+                checked={Boolean(r.unknown)}
+                onChange={(e) => set({ none: false, unknown: e.target.checked, items: r.items || [] })}
+              />
+              {q.unknownLabel}
+            </label>
+          )}
+          {!r.none && !r.unknown && (
             <>
               {items.map((it, idx) => (
-                <div key={idx} className={dense ? "flex flex-wrap items-end gap-2" : "rounded-lg border border-gray-300 bg-gray-50 p-3"}>
+                <div key={idx} data-testid={q.id === "med_list" ? "med-row" : undefined} className={dense ? "flex flex-wrap items-end gap-2" : "rounded-lg border border-gray-300 bg-gray-50 p-3"}>
                   <div className={`grid flex-1 gap-2 ${dense ? "" : "sm:gap-3"}`} style={{ gridTemplateColumns: dense ? `repeat(${fields.length}, minmax(0,1fr))` : undefined }}>
                     {fields.map((f, fi) => {
                       const fid = idx === 0 && fi === 0 ? inputId : `in-${q.id}-${idx}-${f.id}`;
                       return (
                         <div key={f.id} className={dense ? "" : "sm:grid sm:grid-cols-[10rem_1fr] sm:items-center sm:gap-3"}>
-                          <label htmlFor={fid} className={dense ? "block text-xs text-gray-600" : "block font-medium"}>
+                          <label htmlFor={isUnknownField(it, f.id) ? undefined : fid} className={dense ? "block text-xs text-gray-600" : "block font-medium"}>
                             {f.label}
                             {idx > 0 || dense ? "" : ""}
                           </label>
                           <div>
                             <div className="flex gap-2">
-                              {f.options ? (
+                              {isUnknownField(it, f.id) ? (
+                                <span data-testid={`unknown-box-${f.id}`} className={`flex flex-1 items-center gap-2 rounded-lg border-2 border-dashed border-gray-500 bg-white px-3 ${dense ? "py-1 text-sm" : "py-2 text-lg"}`}>
+                                  <span className="font-semibold">{UNKNOWN_TEXT}</span>
+                                  <button type="button" data-testid={`unknown-${f.id}-change`} onClick={() => clearUnknown(idx, f.id)} className="rounded-md border border-gray-500 px-2 py-0.5 text-sm font-semibold underline hover:bg-gray-100">
+                                    Change
+                                  </button>
+                                </span>
+                              ) : f.options ? (
                                 <select
                                   id={fid}
                                   className={base}
@@ -411,7 +437,17 @@ export function QuestionInput({
                                   }}
                                 />
                               )}
-                              {voice && !dense && !f.options && (
+                              {q.id === "med_list" && !isUnknownField(it, f.id) && (
+                                <button
+                                  type="button"
+                                  data-testid={`unknown-${f.id}`}
+                                  onClick={() => markUnknown(idx, f.id)}
+                                  className={`shrink-0 rounded-md border border-gray-400 bg-white font-medium text-gray-700 hover:bg-gray-100 ${dense ? "px-1.5 py-0.5 text-xs" : "px-2 py-1 text-sm"}`}
+                                >
+                                  {UNKNOWN_TEXT}
+                                </button>
+                              )}
+                              {voice && !dense && !f.options && !isUnknownField(it, f.id) && (
                                 <MicButton
                                   label={`${f.label} ${idx + 1}`}
                                   value={it[f.id] || ""}

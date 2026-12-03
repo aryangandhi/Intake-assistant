@@ -42,6 +42,7 @@ export interface Question {
   optionGroups?: { group: string; options: string[] }[];
   repeatFields?: RepeatField[];
   noneLabel?: string; // for repeat lists: "I don't take any medications"
+  unknownLabel?: string; // for repeat lists: "I take medications but I don't know their names"
   showIf?: { id: string; equals: string | string[] };
   staffOnly?: boolean;
   optional?: boolean;
@@ -227,6 +228,7 @@ export const INTAKE_SECTIONS: Section[] = [
           { id: "frequency", label: "How often", example: "Example: twice a day" },
         ],
         noneLabel: "I don't take any medications",
+        unknownLabel: "I take medications but I don't know their names",
         help: "If you used the microphone, please check the medicine names. Voice typing can get medication names wrong.",
         summaryHeading: "Current medications",
       },

@@ -6,6 +6,7 @@ import { ModelSummarySchema, RESPONSE_JSON_SCHEMA, type CheckedSummary, type Mod
 import { validateSummary } from "./validate";
 import { applyDoseGaps } from "./doseGaps";
 import { applyNameConfirmations } from "./nameConfirmations";
+import { applyUnknownMedications } from "./unknownMedications";
 
 export const DEFAULT_MODEL = "openai/gpt-4.1-mini";
 
@@ -16,6 +17,7 @@ Rules:
 - Use ONLY information in the provided answers. Never infer diagnoses, dates, doses or history that are not stated.
 - Every sentence and bullet must cite at least one field_id (from the input) that supports it, in "citations".
 - Copy medication names, doses, dates and numbers exactly as written. Never change or "correct" a dose. Never change or "correct" a medication name or its spelling. If a medication entry ends with a note in brackets that starts with "(patient", keep that wording with the entry.
+- If a medication part says "I don't know", treat it as unknown: never guess or infer a name, dose, unit or frequency for it, and never describe a patient who reported medications as taking none.
 - Use neutral, factual clinical language. Never use judgmental or loaded wording about the patient (for example "non-compliant", "difficult", "poor historian").
 - If something is unclear, contradictory or missing, add it to "flagged" (with its field_id) instead of guessing. Every incomplete field must appear in "flagged".
 - "paragraph": 3 to 6 sentences written as a History of Present Illness (HPI): open with age, sex (if given) and reason for referral, then relevant history, symptoms, medications and social context.
@@ -87,6 +89,7 @@ export async function generateSummary(items: RawItem[], incomplete: string[]): P
           }
           applyNameConfirmations(out, items);
           applyDoseGaps(out, items);
+          applyUnknownMedications(out, items);
           const { checked, report } = validateSummary(out, refs, knownIds);
           return { content: checked, validation: report, modelUsed: model, isFallback: false };
         }
@@ -100,7 +103,7 @@ export async function generateSummary(items: RawItem[], incomplete: string[]): P
     }
   }
 
-  const tpl = applyDoseGaps(applyNameConfirmations(buildTemplateSummary(items, incomplete), items), items);
+  const tpl = applyUnknownMedications(applyDoseGaps(applyNameConfirmations(buildTemplateSummary(items, incomplete), items), items), items);
   const { checked, report } = validateSummary(tpl, refs, knownIds);
   return { content: checked, validation: report, modelUsed: "Template summary (AI unavailable)", isFallback: true };
 }

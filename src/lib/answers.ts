@@ -1,7 +1,7 @@
-import { doseText, missingMarker, NAME_CONFIRMED_MARKER, NAME_WRONG_MARKER, isNameConfirmed, isNameCorrected, isNameMarkedWrong, nameCorrectedMarker } from "@/lib/medicationCheck";
+import { isUnknownField, missingMarker, NAME_CONFIRMED_MARKER, NAME_WRONG_MARKER, UNKNOWN_TEXT, isNameConfirmed, isNameCorrected, isNameMarkedWrong, nameCorrectedMarker, unknownMarkers } from "@/lib/medicationCheck";
 import { INTAKE_SECTIONS, type Question, sectionsFor } from "@/config/intakeQuestions";
 
-export type RepeatValue = { none?: boolean; items: Record<string, string>[] };
+export type RepeatValue = { none?: boolean; unknown?: boolean; items: Record<string, string>[] };
 export type AnswerValue = string | string[] | RepeatValue | undefined;
 export type Answers = Record<string, AnswerValue>;
 
@@ -63,7 +63,7 @@ export function isAnswered(q: Question, value: AnswerValue): boolean {
   if (value === undefined || value === null) return false;
   if (q.type === "repeat") {
     const r = value as RepeatValue;
-    if (r.none) return true;
+    if (r.none || r.unknown) return true;
     return (r.items || []).some((it) => Object.values(it).some((x) => (x || "").trim() !== ""));
   }
   if (Array.isArray(value)) return value.length > 0;
@@ -75,28 +75,43 @@ export function formatAnswer(q: Question, value: AnswerValue): string {
   if (q.type === "repeat") {
     const r = value as RepeatValue;
     if (r.none) return q.noneLabel || "None";
+    if (r.unknown) return `${q.unknownLabel || UNKNOWN_TEXT} (patient selected this option)`;
     const fields = q.repeatFields || [];
     return (r.items || [])
       .filter((it) => Object.values(it).some((x) => (x || "").trim() !== ""))
       .map((it) => {
-        // Medication dose and unit are two boxes but read as one: "500 mg".
-        const row = fields
-          .filter((f) => !(q.id === "med_list" && f.id === "unit"))
-          .map((f) => (q.id === "med_list" && f.id === "dose" ? doseText(it) : (it[f.id] || "").trim()))
-          .filter(Boolean)
-          .join(", ");
-        if (q.id !== "med_list") return row;
-        const marks = [
-          isNameConfirmed(it) ? NAME_CONFIRMED_MARKER : isNameMarkedWrong(it) ? NAME_WRONG_MARKER : isNameCorrected(it) ? nameCorrectedMarker(it.nameOriginal.trim()) : "",
-          missingMarker(it),
-        ].filter(Boolean);
-        return [row, ...marks].join(" ");
+        if (q.id === "med_list") return formatMedicationRow(it);
+        return fields.map((f) => (it[f.id] || "").trim()).filter(Boolean).join(", ");
       })
+      .filter(Boolean)
       .join("; ");
   }
   if (Array.isArray(value)) return value.join(", ");
   if (q.type === "scale") return `${value} out of 10`;
   return String(value).trim();
+}
+
+/** One medication row, with dose and unit read as one ("500 mg") and "I don't know" parts kept. */
+function formatMedicationRow(it: Record<string, string>): string {
+  const bits: string[] = [];
+  const name = (it.name || "").trim();
+  if (name) bits.push(name);
+  else if (isUnknownField(it, "name")) bits.push(UNKNOWN_TEXT);
+  const dose = (it.dose || "").trim();
+  const unit = (it.unit || "").trim();
+  if (isUnknownField(it, "dose")) bits.push(`dose: ${UNKNOWN_TEXT}`);
+  else if (dose) bits.push([dose, isUnknownField(it, "unit") ? `unit: ${UNKNOWN_TEXT}` : unit].filter(Boolean).join(" "));
+  else if (isUnknownField(it, "unit")) bits.push(`unit: ${UNKNOWN_TEXT}`);
+  else if (unit) bits.push(unit);
+  const frequency = (it.frequency || "").trim();
+  if (isUnknownField(it, "frequency")) bits.push(`how often: ${UNKNOWN_TEXT}`);
+  else if (frequency) bits.push(frequency);
+  const marks = [
+    isNameConfirmed(it) ? NAME_CONFIRMED_MARKER : isNameMarkedWrong(it) ? NAME_WRONG_MARKER : isNameCorrected(it) ? nameCorrectedMarker(it.nameOriginal.trim()) : "",
+    missingMarker(it),
+    ...unknownMarkers(it),
+  ].filter(Boolean);
+  return [bits.join(", "), ...marks].join(" ");
 }
 
 /** Visible, required questions that have no answer. */

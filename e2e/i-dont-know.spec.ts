@@ -67,11 +67,18 @@ test("Each medication part has an I don't know button that marks it unknown, and
   await row.getByTestId("unknown-frequency").click();
 
   // Each marked part shows "I don't know" instead of a value.
-  await expect(row.getByText("I don't know")).toHaveCount(3);
+  await expect(row.getByTestId(/^unknown-box-/)).toHaveCount(3);
+  await expect(row.getByTestId("unknown-box-dose")).toContainText("I don't know");
+  await expect(row.getByTestId("unknown-box-unit")).toContainText("I don't know");
+  await expect(row.getByTestId("unknown-box-frequency")).toContainText("I don't know");
   // It is a real answer: no "Please add the dose" notice and no spelling question.
   await mcc.getByRole("heading", { name: "Current medications" }).click();
   await expect(mcc.getByTestId("dose-gap")).toHaveCount(0);
   await expect(mcc.getByTestId("name-warning")).toHaveCount(0);
+
+  // Screenshot of the new option in the patient portal (the sticky help bar would cover the row).
+  await mcc.evaluate(() => document.querySelectorAll("*").forEach((el) => { if (["sticky", "fixed"].includes(getComputedStyle(el).position) && el.tagName !== "BODY") (el as HTMLElement).style.position = "static"; }));
+  await mcc.screenshot({ path: "docs/screenshots/medication-i-dont-know.png", fullPage: true });
 
   await mcc.getByRole("button", { name: "Next →" }).click();
   await expect(mcc.locator("#in-med_list")).toHaveCount(0);
@@ -83,7 +90,7 @@ test("Each medication part has an I don't know button that marks it unknown, and
   await mcc.waitForLoadState("networkidle");
   await mcc.getByRole("button", { name: "Current medications" }).click();
   await expect(mcc.locator("#in-med_list")).toHaveValue("Metformin");
-  await expect(mcc.getByTestId("med-row").first().getByText("I don't know")).toHaveCount(3);
+  await expect(mcc.getByTestId("med-row").first().getByTestId(/^unknown-box-/)).toHaveCount(3);
 });
 
 test("A medication answered I don't know is not listed on the review step, and the form still sends", async ({ page, context }) => {
@@ -109,14 +116,14 @@ test("Change clears an I don't know answer so a real value can be entered", asyn
   await mcc.locator("#in-med_list").fill("Metformin");
 
   await row.getByTestId("unknown-dose").click();
-  await expect(row.getByText("I don't know")).toHaveCount(1);
+  await expect(row.getByTestId("unknown-box-dose")).toContainText("I don't know");
   await row.getByTestId("unknown-dose-change").click();
-  await expect(row.getByText("I don't know")).toHaveCount(0);
+  await expect(row.getByTestId("unknown-box-dose")).toHaveCount(0);
 
   await mcc.locator("#in-med_list-0-dose").fill("500");
   await mcc.locator("#in-med_list-0-unit").selectOption("mg");
   await mcc.locator("#in-med_list-0-frequency").fill("twice a day");
-  await expect(row.getByText("I don't know")).toHaveCount(0);
+  await expect(row.getByTestId(/^unknown-box-/)).toHaveCount(0);
 
   // A real dose and unit are saved normally.
   await mcc.getByRole("button", { name: "Next →" }).click();
@@ -186,8 +193,8 @@ test("An unknown dose reaches the oncologist's raw data, summary flags and clini
   await expect(emr.locator("#raw-med_list")).toContainText("I don't know");
 
   // The summary and the flagged items say the patient does not know the dose, and never that they take nothing.
-  await expect(emr.getByText(/does not know the dose/i).first()).toBeVisible();
-  await expect(emr.getByRole("button", { name: /does not know the dose/i })).toBeVisible();
+  await expect(emr.getByText(/Patient takes Metformin but does not know the dose/i)).toBeVisible();
+  await expect(emr.getByRole("button", { name: /^Patient does not know the dose or unit for Metformin/ })).toBeVisible();
   await expect(emr.getByText(/takes no medications/i)).toHaveCount(0);
 
   // The clinic note gets the same statement.
