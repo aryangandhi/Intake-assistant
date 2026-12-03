@@ -97,7 +97,7 @@ export function PatientIntakeForm({
   /** True (and shows the spelling question) when a medication name looks misspelt and is not yet answered. */
   const blockOnUnconfirmedMeds = () => {
     const med = answers.med_list as RepeatValue | undefined;
-    if (!med || med.none) return false;
+    if (!med || med.none || med.unknown) return false;
     if (!(med.items || []).some((it) => isNameUnanswered(it))) return false;
     setCheckAllMeds(true);
     const medStep = sections.findIndex((s) => s.questions.some((q) => q.id === "med_list"));
@@ -243,7 +243,15 @@ export function PatientIntakeForm({
                       )}
                     </div>
                     {q.example && q.type !== "repeat" && <p className="mb-2 text-base italic text-gray-700">{q.example}</p>}
-                    <QuestionInput q={q} value={answers[q.id]} onChange={(v) => setAnswer(q.id, v)} voice checkAllMeds={checkAllMeds} />
+                    <QuestionInput
+                      q={q}
+                      value={answers[q.id]}
+                      onChange={(v) => setAnswer(q.id, v)}
+                      voice
+                      checkAllMeds={checkAllMeds}
+                      // Checking either medication checkbox completes the question, so move on. Autosave stores the change.
+                      onNext={() => setStep((s) => Math.min(s + 1, sections.length))}
+                    />
                     {q.help && <p className="mt-2 text-base text-gray-800">{q.help}</p>}
                   </div>
                 ))}

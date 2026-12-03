@@ -15,6 +15,25 @@ const COMMON_NAMES = [
 
 type Row = Record<string, string>;
 
+/* ---------- "I don't know" answers (see DECISIONS.md, "I don't know option") ---------- */
+
+/** Shown in the box, and in the raw data, for a part the person could not answer. */
+export const UNKNOWN_TEXT = "I don't know";
+/** A row stores `unknown_<field> = "1"` when that part was answered "I don't know". */
+export const unknownKey = (field: string) => `unknown_${field}`;
+export const isUnknownField = (it: Row, field: string) => (it[unknownKey(field)] || "") === "1";
+
+/** Appended to the formatted answer so the summary code can see which parts are unknown. */
+export const UNKNOWN_MARKERS = {
+  name: "(patient does not know the medication name)",
+  dose: "(patient does not know the dose)",
+  unit: "(patient does not know the unit)",
+  frequency: "(patient does not know how often they take it)",
+};
+const UNKNOWN_FIELDS = ["name", "dose", "unit", "frequency"] as const;
+/** One marker for each part answered "I don't know", in row order. */
+export const unknownMarkers = (it: Row) => UNKNOWN_FIELDS.filter((f) => isUnknownField(it, f)).map((f) => UNKNOWN_MARKERS[f]);
+
 /** The dose as one piece of text: the number and the unit together ("500 mg"). Rows saved before the split have the unit inside the dose. */
 export const doseText = (it: Row) => [it.dose, it.unit].map((x) => (x || "").trim()).filter(Boolean).join(" ");
 
@@ -28,8 +47,12 @@ export function missingDoseParts(it: Row): { dose: boolean; unit: boolean } {
   if (!(it.name || "").trim()) return { dose: false, unit: false };
   const dose = (it.dose || "").trim();
   const unit = (it.unit || "").trim();
+  // A part answered "I don't know" is answered, not missing.
+  const doseUnknown = isUnknownField(it, "dose");
+  const unitUnknown = isUnknownField(it, "unit");
   // Rows saved before the split have the unit typed inside the dose ("500 mg"): that is not a missing unit.
-  return { dose: !dose, unit: !unit && !(dose && /[a-zµ]/i.test(dose)) };
+  // An unknown dose also means no unit to ask for: the patient cannot give a unit for a dose they do not know.
+  return { dose: !doseUnknown && !dose, unit: !doseUnknown && !unitUnknown && !unit && !(dose && /[a-zµ]/i.test(dose)) };
 }
 
 /** True when the row has a medication name but no dose number or no unit. */
@@ -104,7 +127,19 @@ export const NAME_CORRECTED_PATTERN = /\(patient corrected from '([^']*)'\)/;
 
 /** Removes every "(patient …)" marker from a formatted medication row. */
 export const stripMarkers = (row: string) =>
-  row.replace(DOSE_UNIT_MISSING_MARKER, "").replace(DOSE_MISSING_MARKER, "").replace(UNIT_MISSING_MARKER, "").replace(NAME_CONFIRMED_MARKER, "").replace(NAME_WRONG_MARKER, "").replace(NAME_CORRECTED_PATTERN, "").replace(/\s+/g, " ").trim();
+  row
+    .replace(DOSE_UNIT_MISSING_MARKER, "")
+    .replace(DOSE_MISSING_MARKER, "")
+    .replace(UNIT_MISSING_MARKER, "")
+    .replace(NAME_CONFIRMED_MARKER, "")
+    .replace(NAME_WRONG_MARKER, "")
+    .replace(NAME_CORRECTED_PATTERN, "")
+    .replace(UNKNOWN_MARKERS.name, "")
+    .replace(UNKNOWN_MARKERS.dose, "")
+    .replace(UNKNOWN_MARKERS.unit, "")
+    .replace(UNKNOWN_MARKERS.frequency, "")
+    .replace(/\s+/g, " ")
+    .trim();
 
 const unusualName = (it: Row) => checkMedicationName(it.name || "") !== null;
 
