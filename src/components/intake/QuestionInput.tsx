@@ -245,6 +245,7 @@ export function QuestionInput({
   dense = false,
   voice = false,
   checkAllMeds = false,
+  onNext,
 }: {
   q: Question;
   value: AnswerValue;
@@ -253,6 +254,8 @@ export function QuestionInput({
   voice?: boolean;
   /** Show the medication checks (missing dose or unit, spelling) on every row now (set when the person tries to save or move on). */
   checkAllMeds?: boolean;
+  /** Move to the next step: checking either medication checkbox completes the question. Not used by the one-page PowerForm. */
+  onNext?: () => void;
 }) {
   const inputId = `in-${q.id}`;
   const base = dense
@@ -366,7 +369,15 @@ export function QuestionInput({
         <div className="space-y-3">
           {q.noneLabel && (
             <label className={`flex cursor-pointer items-center gap-2 ${dense ? "text-sm" : "text-lg"}`}>
-              <input type="checkbox" className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"} checked={Boolean(r.none)} onChange={(e) => set({ none: e.target.checked, unknown: false, items: r.items || [] })} />
+              <input
+                type="checkbox"
+                className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"}
+                checked={Boolean(r.none)}
+                onChange={(e) => {
+                  set({ none: e.target.checked, unknown: false, items: r.items || [] });
+                  if (e.target.checked && q.id === "med_list") onNext?.();
+                }}
+              />
               {q.noneLabel}
             </label>
           )}
@@ -376,7 +387,10 @@ export function QuestionInput({
                 type="checkbox"
                 className={dense ? "h-4 w-4" : "h-5 w-5 accent-teal-700"}
                 checked={Boolean(r.unknown)}
-                onChange={(e) => set({ none: false, unknown: e.target.checked, items: r.items || [] })}
+                onChange={(e) => {
+                  set({ none: false, unknown: e.target.checked, items: r.items || [] });
+                  if (e.target.checked && q.id === "med_list") onNext?.();
+                }}
               />
               {q.unknownLabel}
             </label>

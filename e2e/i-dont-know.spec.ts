@@ -133,25 +133,29 @@ test("Change clears an I don't know answer so a real value can be entered", asyn
   await expect(mcc.getByTestId("dose-gap")).toHaveCount(0);
 });
 
-test("The whole-list I don't know choice is available and never means taking no medications", async ({ page, context }) => {
+test("The whole-list I don't know choice is available, moves to the next step, and never means taking no medications", async ({ page, context }) => {
   const mcc = await openMedicationsStep(page, context);
   const unknownList = mcc.getByLabel("I take medications but I don't know their names");
-  const none = mcc.getByLabel("I don't take any medications");
 
+  // Checking the whole-list choice answers the question, so the form moves on.
   await expect(unknownList).toBeVisible();
-  await unknownList.check();
+  await unknownList.click(); // click, not check(): the box advances to the next step and unmounts
+  await expect(mcc.getByRole("heading", { name: "Medical history" })).toBeVisible();
+
+  // The choice was kept, and is distinct from "I don't take any medications".
+  await mcc.getByRole("button", { name: "Current medications" }).click();
+  const none = mcc.getByLabel("I don't take any medications");
   await expect(unknownList).toBeChecked();
   await expect(none).not.toBeChecked();
 
-  // The two choices are mutually exclusive.
-  await none.check();
+  // Checking "none" also moves on, and clears the unknown choice.
+  await none.click();
+  await expect(mcc.getByRole("heading", { name: "Medical history" })).toBeVisible();
+  await mcc.getByRole("button", { name: "Current medications" }).click();
   await expect(none).toBeChecked();
   await expect(unknownList).not.toBeChecked();
-  await unknownList.check();
-  await expect(unknownList).toBeChecked();
-  await expect(none).not.toBeChecked();
 
-  // It counts as an answer on the review step.
+  // Either choice counts as an answer on the review step.
   await mcc.getByRole("button", { name: "Review and send" }).click();
   await expect(mcc.getByRole("button", { name: /^Current medications:/ })).toHaveCount(0);
 });

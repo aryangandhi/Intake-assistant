@@ -113,6 +113,7 @@ Where the brief was unclear, I chose the simplest option that keeps the demo wor
 - The raw data reads, for example, "Metformin, dose: I don't know, how often: twice a day (patient does not know the dose)". `stripMarkers` removes the unknown markers wherever the existing "(patient …)" markers are removed.
 - The unknown outcome is added by code after the AI responds and in the template fallback (`src/lib/ai/unknownMedications.ts`): a Current medications bullet ("Patient takes Metformin but does not know the dose or unit. Please confirm at the visit against their medication list.") and a Flagged / missing item. "Copy to clinic note" copies the bullet. The AI is told never to guess a missing medication part and never to describe an unknown as taking no medications.
 - The nurse and co-op PowerForm uses the same controls. Built in `QuestionInput.tsx` and `medicationCheck.ts`; frontend system tests are in `e2e/i-dont-know.spec.ts` (screenshot `docs/screenshots/medication-i-dont-know.png`).
+- **Checking either medication checkbox moves to the next step** (2026-12-03): choosing "I don't take any medications" or "I take medications but I don't know their names" completes the question, so the patient form goes straight on (the step moves without waiting for autosave; the normal 1-second autosave stores the choice). Unchecking stays on the step. The one-page PowerForm records the choice without moving.
 
 ## Unusual dose check removed (2026-11-22)
 
