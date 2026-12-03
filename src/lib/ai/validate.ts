@@ -1,3 +1,4 @@
+import { citedFieldIds, splitCitedText, stripCiteMarkers } from "./citations";
 import type { CheckedSentence, CheckedSummary, ModelSummary, ValidationReport } from "./schema";
 
 export interface AnswerRef {
@@ -27,19 +28,30 @@ export function findUnsupportedNumbers(text: string, citedAnswers: string[]): st
   return missing;
 }
 
+/** The statement as the reader sees it: citation markers removed, spacing tidied. */
+function readable(text: string): string {
+  return stripCiteMarkers(text)
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/\s+([.,;:!?])/g, "$1")
+    .trim();
+}
+
 export function checkSentence(s: { text: string; citations: string[] }, answers: Map<string, string>): CheckedSentence {
   const reasons: string[] = [];
-  const valid = Array.from(new Set(s.citations)).filter((c) => (answers.get(c) || "").trim() !== "");
-  const invalid = s.citations.filter((c) => !valid.includes(c));
+  const text = readable(s.text);
+  // Citations come from the inline markers and from any the model listed separately.
+  const declared = Array.from(new Set([...s.citations, ...citedFieldIds(s.text)]));
+  const valid = declared.filter((c) => (answers.get(c) || "").trim() !== "");
+  const invalid = declared.filter((c) => !valid.includes(c));
   if (invalid.length) reasons.push(`Invalid or empty citation: ${invalid.join(", ")}`);
   if (valid.length === 0) {
     reasons.push("No valid citation");
   } else {
-    const missing = findUnsupportedNumbers(s.text, valid.map((c) => answers.get(c) || ""));
+    const missing = findUnsupportedNumbers(text, valid.map((c) => answers.get(c) || ""));
     if (missing.length) reasons.push(`Number or date not found in cited answers: ${missing.join(", ")}`);
   }
   const unsupported = valid.length === 0 || reasons.some((r) => r.startsWith("Number"));
-  return { text: s.text.trim(), citations: valid, unsupported, reasons };
+  return { text, citations: valid, inline: splitCitedText(s.text), unsupported, reasons };
 }
 
 /** Validate a model (or template) summary against the submission's answers. */
@@ -54,7 +66,7 @@ export function validateSummary(
 
   const run = (s: { text: string; citations: string[] }) => {
     const c = checkSentence(s, answers);
-    s.citations.filter((x) => !c.citations.includes(x)).forEach((x) => invalidCitations.add(x));
+    [...s.citations, ...citedFieldIds(s.text)].filter((x) => !c.citations.includes(x)).forEach((x) => invalidCitations.add(x));
     if (c.reasons.length) issues.push({ text: c.text, reasons: c.reasons });
     return c;
   };

@@ -45,19 +45,21 @@ export function buildTemplateSummary(items: RawItem[], incomplete: string[]): Mo
   const noun = sex === "Female" ? "woman" : sex === "Male" ? "man" : "patient";
   const age = (a.get("pt_age") || "").replace(" years", "");
   paragraph.push({
-    text: `${a.get("pt_name")} is a ${age}-year-old ${noun} referred to ${a.get("pt_provider_group")}.`,
+    text: `${a.get("pt_name")}[[pt_name]] is a ${age}[[pt_age]]-year-old ${noun}${sex === "Female" || sex === "Male" ? "[[ay_sex]]" : ""} referred to ${a.get("pt_provider_group")}[[pt_provider_group]].`,
     citations: ["pt_name", "pt_age", "pt_provider_group", ...(sex === "Female" || sex === "Male" ? ["ay_sex"] : [])],
   });
   if (a.get("mc_reason")) paragraph.push({ text: `In the patient's words: "${a.get("mc_reason")}"`, citations: ["mc_reason"] });
   if (a.get("mh_list") || a.get("mh_details")) {
-    const parts = [a.get("mh_list"), a.get("mh_details")].filter(Boolean).join(". ");
+    const parts = [a.get("mh_list") ? `${a.get("mh_list")}[[mh_list]]` : "", a.get("mh_details") ? `${a.get("mh_details")}[[mh_details]]` : ""]
+      .filter(Boolean)
+      .join(". ");
     paragraph.push({ text: `Reported health conditions: ${parts}`, citations: [...(a.get("mh_list") ? ["mh_list"] : []), ...(a.get("mh_details") ? ["mh_details"] : [])] });
   } else if (a.get("mh_has") === "No") paragraph.push({ text: "No health conditions reported.", citations: ["mh_has"] });
   if (a.get("mc_pain") === "Yes") {
     const loc = a.get("mc_pain_location");
     const score = a.get("mc_pain_score");
     paragraph.push({
-      text: `Reports current pain${loc ? ` (${loc})` : ""}${score ? `, rated ${score}` : ""}.`,
+      text: `Reports current pain[[mc_pain]]${loc ? ` (${loc})[[mc_pain_location]]` : ""}${score ? `, rated ${score}[[mc_pain_score]]` : ""}.`,
       citations: ["mc_pain", ...(loc ? ["mc_pain_location"] : []), ...(score ? ["mc_pain_score"] : [])],
     });
   }

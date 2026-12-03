@@ -60,12 +60,12 @@ const MARGARET_ANSWERS: Answers = {
 function margaretSummary(age: number): ModelSummary {
   return {
     paragraph: [
-      { text: `Ms. Wilson is a ${age}-year-old woman referred to Radiation Oncology after a right breast lumpectomy for breast cancer in October 2026.`, citations: ["pt_age", "ay_sex", "pt_provider_group", "mc_reason"] },
-      { text: "She reports pain in the right breast and armpit at the surgical site, rated 3 out of 10, along with fatigue and poor appetite over the past month.", citations: ["mc_pain_location", "mc_pain_score", "mc_symptoms"] },
-      { text: "Her history includes high blood pressure for about 10 years, high cholesterol and osteoarthritis of both knees, and she had left cataract surgery in 2019.", citations: ["mh_list", "mh_details", "sx_list"] },
+      { text: `Ms. Wilson is a ${age}[[pt_age]]-year-old woman[[ay_sex]] referred to Radiation Oncology[[pt_provider_group]] after a right breast lumpectomy for breast cancer in October 2026[[mc_reason]].`, citations: ["pt_age", "ay_sex", "pt_provider_group", "mc_reason"] },
+      { text: "She reports pain in the right breast and armpit at the surgical site[[mc_pain_location]], rated 3 out of 10[[mc_pain_score]], along with fatigue and poor appetite over the past month[[mc_symptoms]].", citations: ["mc_pain_location", "mc_pain_score", "mc_symptoms"] },
+      { text: "Her history includes high blood pressure for about 10 years, high cholesterol and osteoarthritis of both knees[[mh_list]][[mh_details]], and she had left cataract surgery in 2019[[sx_list]].", citations: ["mh_list", "mh_details", "sx_list"] },
       { text: "Current medications are amlodipine 5 mg once a day, atorvastatin 20 mg at bedtime and acetaminophen 500 mg as needed for pain.", citations: ["med_list"] },
-      { text: "She is allergic to sulfa drugs (rash), and her sister had breast cancer at age 62.", citations: ["al_list", "fh_list"] },
-      { text: "She is a former smoker who quit in 1990, lives alone, and is supported by her son, who is her emergency contact.", citations: ["ls_tobacco", "ls_tobacco_details", "ls_living", "cp_name"] },
+      { text: "She is allergic to sulfa drugs (rash)[[al_list]], and her sister had breast cancer at age 62[[fh_list]].", citations: ["al_list", "fh_list"] },
+      { text: "She is a former smoker[[ls_tobacco]][[ls_tobacco_details]] who quit in 1990, lives alone[[ls_living]], and is supported by her son, who is her emergency contact[[cp_name]].", citations: ["ls_tobacco", "ls_tobacco_details", "ls_living", "cp_name"] },
     ],
     sections: [
       {
