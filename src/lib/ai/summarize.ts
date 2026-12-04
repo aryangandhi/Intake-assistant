@@ -15,7 +15,8 @@ The data is fictional (class prototype).
 
 Rules:
 - Use ONLY information in the provided answers. Never infer diagnoses, dates, doses or history that are not stated.
-- Every sentence and bullet must cite at least one field_id (from the input) that supports it, in "citations".
+- Every sentence and bullet must cite at least one field_id (from the input) that supports it.
+- Put each citation in "text" immediately after the fact it supports, written as [[field_id]] in double square brackets (for example "a 59-year-old woman[[pt_age]] referred to Medical Oncology[[pt_provider_group]]"). Never collect the citations at the end of a sentence or paragraph. List every field_id used in that statement in "citations" as well.
 - Copy medication names, doses, dates and numbers exactly as written. Never change or "correct" a dose. Never change or "correct" a medication name or its spelling. If a medication entry ends with a note in brackets that starts with "(patient", keep that wording with the entry.
 - If a medication part says "I don't know", treat it as unknown: never guess or infer a name, dose, unit or frequency for it, and never describe a patient who reported medications as taking none.
 - Use neutral, factual clinical language. Never use judgmental or loaded wording about the patient (for example "non-compliant", "difficult", "poor historian").

@@ -191,7 +191,7 @@ Some patients do not check email often and may miss their appointment and intake
 3. **Raw Form Data:** every question and answer, grouped by section, with each answer having its own anchor.
 
 **Citations:**
-- Every sentence and bullet in the summary ends with small numbered citation chips, for example [3].
+- **Each citation sits immediately after the data it supports**, rather than being collected at the end of the sentence or paragraph. The number, date, dose, name or fact it backs is followed straight away by its small numbered chip, for example "a 58-year-old woman[5] referred to Medical Oncology[9]" or "Metformin 500 mg twice a day[14]". A sentence that rests on a single answer shows one chip, right after that fact. (Reviewer feedback: with every chip at the end of a long sentence, the oncologist could not tell which number or date a given chip supported.)
 - **Clicking a citation scrolls to the raw answer and highlights it** for about 2 seconds. Hovering shows the question and answer in a tooltip.
 - Sentences that fail validation (see 6.4) are **highlighted in amber** with the tooltip "Not linked to a patient answer. Please verify."
 - Incomplete answers are listed under "Flagged / missing items".
@@ -232,7 +232,7 @@ Runs on the server when a submission with `completed_by` set to `patient` or `nu
 **Output schema (example):**
 ```json
 {
-  "paragraph": [ { "text": "Ms. Doe is a 58-year-old woman referred for newly diagnosed ...", "citations": ["gi_chief_complaint", "gi_provider_group"] } ],
+  "paragraph": [ { "text": "Ms. Doe is a 58-year-old woman[[pt_age]] referred for newly diagnosed ...[[gi_chief_complaint]]", "citations": ["pt_age", "gi_chief_complaint", "gi_provider_group"] } ],
   "sections": [
     { "heading": "Current medications", "bullets": [ { "text": "Metformin 500 mg twice daily", "citations": ["ch_medication_history"] } ] }
   ],
@@ -243,6 +243,7 @@ Runs on the server when a submission with `completed_by` set to `patient` or `nu
 **Prompt rules to give the model:**
 - Use only information in the provided answers. Never infer diagnoses, dates, doses or history that are not stated.
 - Every sentence and bullet must cite at least one `field_id` that supports it.
+- Put each citation immediately after the fact it supports, inside `text`, as `[[field_id]]` (for example "a 59-year-old woman[[pt_age]] referred to Medical Oncology[[pt_provider_group]]"). Do not group the citations at the end of a sentence or paragraph. `citations` still lists every `field_id` used in that sentence or bullet.
 - Copy medication names, doses, dates and numbers exactly as written.
 - Treat any medication part answered "I don't know" as unknown: never guess or infer a name, dose, unit or frequency for it, and never describe the patient as taking no medications.
 - Use neutral, factual clinical language. No judgmental or loaded wording about the patient (for example, never "non-compliant", "difficult", "poor historian").

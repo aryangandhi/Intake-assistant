@@ -19,9 +19,13 @@ export const ModelSummarySchema = z.object({
 
 export type ModelSummary = z.infer<typeof ModelSummarySchema>;
 
+/** A run of a statement: plain text, or a citation, in the order they appear. */
+export type InlinePart = { text: string } | { cite: string };
+
 export interface CheckedSentence {
-  text: string;
+  text: string; // plain text, with the inline citation markers removed
   citations: string[]; // valid citations only
+  inline: InlinePart[]; // the same statement as text and citation runs, for display
   unsupported: boolean;
   reasons: string[];
 }
