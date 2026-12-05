@@ -45,7 +45,7 @@ export function buildTemplateSummary(items: RawItem[], incomplete: string[]): Mo
   const noun = sex === "Female" ? "woman" : sex === "Male" ? "man" : "patient";
   const age = (a.get("pt_age") || "").replace(" years", "");
   paragraph.push({
-    text: `${a.get("pt_name")}[[pt_name]] is a ${age}[[pt_age]]-year-old ${noun}${sex === "Female" || sex === "Male" ? "[[ay_sex]]" : ""} referred to ${a.get("pt_provider_group")}[[pt_provider_group]].`,
+    text: `${a.get("pt_name")}[[pt_name]] is a ${age}-year-old[[pt_age]] ${noun}${sex === "Female" || sex === "Male" ? "[[ay_sex]]" : ""} referred to ${a.get("pt_provider_group")}[[pt_provider_group]].`,
     citations: ["pt_name", "pt_age", "pt_provider_group", ...(sex === "Female" || sex === "Male" ? ["ay_sex"] : [])],
   });
   if (a.get("mc_reason")) paragraph.push({ text: `In the patient's words: "${a.get("mc_reason")}"`, citations: ["mc_reason"] });

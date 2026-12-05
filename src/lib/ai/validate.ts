@@ -51,7 +51,7 @@ export function checkSentence(s: { text: string; citations: string[] }, answers:
     if (missing.length) reasons.push(`Number or date not found in cited answers: ${missing.join(", ")}`);
   }
   const unsupported = valid.length === 0 || reasons.some((r) => r.startsWith("Number"));
-  return { text, citations: valid, inline: splitCitedText(s.text), unsupported, reasons };
+  return { text, citations: valid, inline: splitCitedText(s.text, (c) => valid.includes(c)), unsupported, reasons };
 }
 
 /** Validate a model (or template) summary against the submission's answers. */

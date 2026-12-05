@@ -4,6 +4,12 @@ Clickable prototype for the CS497/HLTH480 peer evaluation (cognitive walkthrough
 
 > Class prototype. Fictional data only. Not affiliated with WRHN, Oracle Health or MyConnectedCare.
 
+## User guide
+
+New to the prototype? Read the **[User Guide (PDF)](docs/Intake-Prototype-User-Guide.pdf)**. It walks through every feature for each person (patient, admin, nurse, co-op student and oncologist), with annotated screenshots.
+
+Quick facts: the hosted demo is at https://intake-helper.onrender.com (it may take a minute to wake up), every password is `password`, the patient login is `jane.doe@example.com`, and the iPhone passcode for text messages is `0000`. Something only appears for one person after another person does their step (for example, a nurse sees a call request only after the patient asks for one), so follow the guide's scenarios in order.
+
 ## Setup (one time)
 
 Needs Node.js 20 or newer.
